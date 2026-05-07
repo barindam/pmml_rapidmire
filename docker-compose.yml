@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      PMML_MODEL_PATH: /app/models/industry_model.pmml
+    volumes:
+      # Mount models dir so you can swap PMML files without rebuilding the image
+      - ./models:/app/models:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  ui:
+    build:
+      context: ./ui
+    ports:
+      - "8088:8088"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
